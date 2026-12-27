@@ -397,6 +397,27 @@ with sync_playwright() as p:
 __EOF__
 }
 
+setup_fastfetch() {
+  curl -fsSL -o /tmp/ff.deb "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$(dpkg --print-architecture).deb"
+  apt-get install -y /tmp/ff.deb
+  mkdir -p /root/.config/fastfetch
+  cat > /root/.config/fastfetch/config.jsonc <<'__EOF__'
+{
+  "logo": { "source": "debian", "color": { "1": "magenta", "2": "white" } },
+  "display": { "separator": "  ", "color": { "keys": "magenta", "title": "cyan" } },
+  "modules": [
+    "title",
+    { "type": "custom", "format": "──────── Discord Streamer ────────" },
+    "os", "uptime", "cpu", "memory", "disk", "localip",
+    { "type": "command", "key": "VNC", "text": "echo http://$(hostname -I | awk '{print $1}'):6080/vnc.html" },
+    { "type": "command", "key": "Stream", "text": "docker ps --filter name=streamer --format '{{.Status}}'" },
+    "break", "colors"
+  ]
+}
+__EOF__
+  echo fastfetch > /etc/profile.d/welcome.sh
+}
+
 install_app() {
   apt-get update
   apt-get install -y curl ca-certificates
@@ -409,6 +430,7 @@ install_app() {
     "$GUILD_ID" "$CHANNEL_ID" "$VNC_PASSWORD" "$SHOW_URL" > .env
   chmod 600 .env
   docker compose up -d --build
+  setup_fastfetch || echo 'fastfetch setup failed, the streamer itself is fine'
   echo
   echo "Done. Log in at http://$(hostname -I | awk '{print $1}'):6080/vnc.html"
 }
@@ -442,7 +464,7 @@ main() {
   for _ in $(seq 30); do pct exec "$id" -- getent hosts deb.debian.org >/dev/null && break; sleep 2; done
   pct exec "$id" -- env GUILD_ID="$GUILD_ID" CHANNEL_ID="$CHANNEL_ID" \
     VNC_PASSWORD="$VNC_PASSWORD" SHOW_URL="$SHOW_URL" MODE="$MODE" \
-    bash -c "set -euo pipefail; $(declare -f write_desktop write_files install_app); install_app"
+    bash -c "set -euo pipefail; $(declare -f write_desktop write_files setup_fastfetch install_app); install_app"
   echo "Container ID: $id"
 }
 
