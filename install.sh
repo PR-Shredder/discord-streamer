@@ -197,14 +197,18 @@ with sync_playwright() as p:
                 turn, switched = turn + 1, time.time()
                 show.get_by_text(("Home", "Crypto")[turn % 2], exact=True).filter(visible=True).first.click(timeout=5000)
 
+            if page.locator('[role="dialog"]').count():
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(1000)
             share = page.get_by_role("button", name=re.compile("^Share (Your )?Screen$"))
             if state.channels.get(GUILD) == CHANNEL and click_if_there(share):
                 print("starting stream")
                 page.wait_for_timeout(2000)
                 click_if_there(page.get_by_role("tab", name=re.compile("Screen")))
-                page.wait_for_timeout(1000)
+                page.wait_for_timeout(4000)
                 label = page.get_by_text(re.compile(r"^(Screen 1|Entire [Ss]creen)$")).last  # .first is the tab
                 box = label.bounding_box(timeout=5000)
+                print("preview label at", box)
                 page.mouse.click(box["x"] + 60, box["y"] - 100)  # the preview above the label
                 click_if_there(page.get_by_role("button", name="Go Live"))
                 page.wait_for_timeout(3000)
