@@ -6,7 +6,7 @@ write_desktop() {
 echo data > .dockerignore
 cat > Dockerfile <<'__EOF__'
 FROM mcr.microsoft.com/playwright/python:v1.55.0-noble
-RUN apt-get update && apt-get install -y --no-install-recommends x11vnc novnc websockify xvfb curl dbus-x11 \
+RUN apt-get update && apt-get install -y --no-install-recommends x11vnc novnc websockify xvfb curl dbus-x11 xdotool \
  && curl -fsSL -o /tmp/discord.deb "https://discord.com/api/download?platform=linux&format=deb" \
  && apt-get install -y /tmp/discord.deb && rm -rf /tmp/discord.deb /var/lib/apt/lists/*
 RUN pip install --no-cache-dir playwright==1.55.0 zstandard
@@ -21,7 +21,7 @@ set -e
 export DISPLAY=:99
 export HOME=/data/home; mkdir -p $HOME
 rm -f /tmp/.X99-lock /data/pages/Singleton* $HOME/.config/discord/Singleton*
-Xvfb :99 -screen 0 1280x720x24 &
+Xvfb :99 -screen 0 1920x1080x24 &
 sleep 2
 x11vnc -display :99 -forever -shared -passwd "$VNC_PASSWORD" -quiet &
 websockify --web /usr/share/novnc 6080 localhost:5900 &
@@ -209,9 +209,10 @@ with sync_playwright() as p:
                 click_if_there(page.get_by_role("button", name="Go Live"))
                 page.wait_for_timeout(3000)
                 if PAGES and not show and page.get_by_role("button", name=re.compile("Stop (Streaming|Sharing)")).count():
+                    subprocess.run("xdotool search --onlyvisible --class discord windowsize %@ 960 1080 windowmove %@ 0 0", shell=True)
                     ctx = p.chromium.launch_persistent_context(
                         "/data/pages", headless=False, no_viewport=True, ignore_default_args=["--enable-automation"],
-                        args=["--kiosk", "--window-position=0,0", "--window-size=1280,720"])
+                        args=["--window-position=960,0", "--window-size=960,1080"])
                     show = ctx.pages[0]
                     show.goto(PAGES[turn % len(PAGES)])
         except Exception as e:
