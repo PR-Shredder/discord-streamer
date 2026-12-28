@@ -232,6 +232,10 @@ with sync_playwright() as p:
                 turn, switched = turn + 1, time.time()
                 show.goto(PAGES[turn % len(PAGES)])
 
+            if show and len(PAGES) == 1 and time.time() - switched >= 60:
+                turn, switched = turn + 1, time.time()
+                show.get_by_text(("Home", "Crypto")[turn % 2], exact=True).filter(visible=True).first.click(timeout=5000)
+
             share = page.get_by_role("button", name=re.compile("^Share (Your )?Screen$"))
             if state.channels.get(GUILD) == CHANNEL and click_if_there(share):
                 print("starting stream")
@@ -245,7 +249,7 @@ with sync_playwright() as p:
                 page.wait_for_timeout(3000)
                 if PAGES and not show and page.get_by_role("button", name=re.compile("Stop (Streaming|Sharing)")).count():
                     ctx = p.chromium.launch_persistent_context(
-                        "/data/pages", headless=False, no_viewport=True,
+                        "/data/pages", headless=False, no_viewport=True, ignore_default_args=["--enable-automation"],
                         args=["--kiosk", "--window-position=0,0", "--window-size=1280,720"])
                     show = ctx.pages[0]
                     show.goto(PAGES[turn % len(PAGES)])

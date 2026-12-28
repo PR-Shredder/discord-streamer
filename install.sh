@@ -193,6 +193,10 @@ with sync_playwright() as p:
                 turn, switched = turn + 1, time.time()
                 show.goto(PAGES[turn % len(PAGES)])
 
+            if show and len(PAGES) == 1 and time.time() - switched >= 60:
+                turn, switched = turn + 1, time.time()
+                show.get_by_text(("Home", "Crypto")[turn % 2], exact=True).filter(visible=True).first.click(timeout=5000)
+
             share = page.get_by_role("button", name=re.compile("^Share (Your )?Screen$"))
             if state.channels.get(GUILD) == CHANNEL and click_if_there(share):
                 print("starting stream")
@@ -206,7 +210,7 @@ with sync_playwright() as p:
                 page.wait_for_timeout(3000)
                 if PAGES and not show and page.get_by_role("button", name=re.compile("Stop (Streaming|Sharing)")).count():
                     ctx = p.chromium.launch_persistent_context(
-                        "/data/pages", headless=False, no_viewport=True,
+                        "/data/pages", headless=False, no_viewport=True, ignore_default_args=["--enable-automation"],
                         args=["--kiosk", "--window-position=0,0", "--window-size=1280,720"])
                     show = ctx.pages[0]
                     show.goto(PAGES[turn % len(PAGES)])
@@ -345,6 +349,7 @@ with sync_playwright() as p:
         "/data/profile",
         headless=False,
         no_viewport=True,
+        ignore_default_args=["--enable-automation"],
         locale="en-US",
         permissions=["microphone"],
         args=[
@@ -383,6 +388,10 @@ with sync_playwright() as p:
                 turn, switched = turn + 1, time.time()
                 SHOW_URL = PAGES[turn % len(PAGES)]
                 show.goto(SHOW_URL)
+
+            if show and len(PAGES) == 1 and time.time() - switched >= 60:
+                turn, switched = turn + 1, time.time()
+                show.get_by_text(("Home", "Crypto")[turn % 2], exact=True).filter(visible=True).first.click(timeout=5000)
 
             if state.channels.get(GUILD) == CHANNEL:
                 share = page.get_by_role("button", name="Share Your Screen").first
@@ -463,7 +472,7 @@ main() {
   pveam download local "$template"
   pct create "$id" "local:vztmpl/$template" --hostname discord-streamer \
     --unprivileged 1 --features nesting=1,keyctl=1 --cores 2 --memory 3072 \
-    --rootfs "$storage:16" --net0 name=eth0,bridge=vmbr0,ip=dhcp --onboot 1
+    --rootfs "$storage:24" --net0 name=eth0,bridge=vmbr0,ip=dhcp --onboot 1
   pct start "$id"
   for _ in $(seq 30); do pct exec "$id" -- getent hosts deb.debian.org >/dev/null && break; sleep 2; done
   pct exec "$id" -- env GUILD_ID="$GUILD_ID" CHANNEL_ID="$CHANNEL_ID" \
