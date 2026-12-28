@@ -255,7 +255,7 @@ with sync_playwright() as p:
                     subprocess.run("xdotool search --onlyvisible --class discord windowsize %@ 960 1080 windowmove %@ 0 0", shell=True)
                     ctx = p.chromium.launch_persistent_context(
                         "/data/pages", headless=False, no_viewport=True, ignore_default_args=["--enable-automation"],
-                        args=["--window-position=960,0", "--window-size=960,1080"])
+                        args=["--window-position=960,0", "--window-size=960,1080", "--hide-crash-restore-bubble"])
                     show = ctx.pages[0]
                     show.goto(PAGES[turn % len(PAGES)])
         except Exception as e:
