@@ -3,6 +3,7 @@
 set -euo pipefail
 
 write_desktop() {
+echo data > .dockerignore
 cat > Dockerfile <<'__EOF__'
 FROM mcr.microsoft.com/playwright/python:v1.55.0-noble
 RUN apt-get update && apt-get install -y --no-install-recommends x11vnc novnc websockify xvfb curl dbus-x11 \
@@ -198,10 +199,12 @@ with sync_playwright() as p:
                 page.wait_for_timeout(2000)
                 click_if_there(page.get_by_role("tab", name=re.compile("Screen")))
                 page.wait_for_timeout(1000)
-                click_if_there(page.get_by_text(re.compile(r"^(Screen 1|Entire [Ss]creen)$")))
+                label = page.get_by_text(re.compile(r"^(Screen 1|Entire [Ss]creen)$")).last  # .first is the tab
+                box = label.bounding_box(timeout=5000)
+                page.mouse.click(box["x"] + 60, box["y"] - 100)  # the preview above the label
                 click_if_there(page.get_by_role("button", name="Go Live"))
                 page.wait_for_timeout(3000)
-                if PAGES and not show:
+                if PAGES and not show and page.get_by_role("button", name=re.compile("Stop (Streaming|Sharing)")).count():
                     ctx = p.chromium.launch_persistent_context(
                         "/data/pages", headless=False, no_viewport=True,
                         args=["--kiosk", "--window-position=0,0", "--window-size=1280,720"])
@@ -213,6 +216,7 @@ __EOF__
 }
 
 write_files() {
+echo data > .dockerignore
 cat > Dockerfile <<'__EOF__'
 FROM mcr.microsoft.com/playwright/python:v1.55.0-noble
 RUN apt-get update && apt-get install -y --no-install-recommends x11vnc novnc websockify xvfb && rm -rf /var/lib/apt/lists/*
